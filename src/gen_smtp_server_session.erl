@@ -754,6 +754,11 @@ handle_request({<<"RCPT">> = C, _Args}, #state{envelope = undefined} = State) ->
 	send(State, "503 Error: need MAIL command\r\n"),
 	State1 = handle_error(out_of_order, C, State),
 	{ok, State1};
+handle_request({<<"RCPT">> = C, _Args}, #state{envelope = #envelope{from = undefined}} = State) ->
+	%% no accepted MAIL: a recipient kept here would be added to the next mail (CP-1092)
+	send(State, "503 Error: need MAIL command\r\n"),
+	State1 = handle_error(out_of_order, C, State),
+	{ok, State1};
 handle_request({<<"RCPT">>, Args}, #state{envelope = Envelope, module = Module, callbackstate = OldCallbackState} = State) ->
 	case binstr:strpos(binstr:to_upper(Args), <<"TO:">>) of
 		1 ->
